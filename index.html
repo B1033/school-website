@@ -1,0 +1,159 @@
+<body style="background-color: #4158D0;
+background-image: linear-gradient(43deg, #4158D0 0%, #C850C0 46%, #FFCC70 100%);
+">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+<div style="text-align:center; margin: top 40px;"><img src="fana 02.png"></div>
+<style>
+
+    h1{
+     font-family: "Montserrat", sans-serif;
+     font-optical-sizing: auto;
+     font-weight: 700;
+     font-style: normal; 
+    }
+
+    a{
+     font-family: "Montserrat", sans-serif;
+     font-optical-sizing: auto;
+     font-weight: 450;
+     font-style: normal;
+    }
+
+    p{ 
+     font-family: "Montserrat", sans-serif;
+     font-optical-sizing: auto;
+     font-weight: 400;
+     font-style: normal;
+    }
+
+
+</style>
+<div style="text-align:center; margin: top 40px;">
+<a style="padding-right: 20px;" href="#.html">Home</a>
+<a style="padding-right: 20px;" href="about.html">About</a>
+<a style="padding-right: 20px;" href="service.html">Service</a>
+<a style="padding-right: 20px;" href="contact.html">Contact</a>
+<a style="padding-right: 20px;" href="Quiz  ...html">Quizes</a>
+
+</div>
+<h1 style="font: size 50px; text-align: center;">Fana Secondary School</h1>
+<h3 style="font: size 50px; text-align: center;">This is our school's Website.</h3>
+<P style="font: size 20px; text-align: center; line-height: 30px; margin-bottom: 30px;">As we know our school is <br>very Famus<br> at the All schools in A/A on eduquetion.</P>
+
+<div style="text-align:center;"><a style="font: size 20px; background-color: red; padding:
+8px 35px 8px 35px; color: white;" href="https://www.google.com/search?q=Fana+02+Secondary+Schhool&rlz=1C1FKPE_enET1128ET1128&oq=Fana+02+Secondary+Schhool&aqs=chrome..69i57.35336j0j7&sourceid=chrome&ie=UTF-8 ">Read more</a></div>
+
+
+<hr style="width: 60%;"> 
+
+
+<h1 style="font: size 50px; text-align: center;">GAMOO M/B KEENYA<br>ISA DURAANII</h1>
+
+
+<img style="width: 33%;" src="1.jpg">
+<img ="
+<img style="width: 33%;" src="5.jpg">
+<img style="width: 33%;" src="6.jpg">
+
+<hr style="width: 60%;"> 
+
+
+<h1 style="font: size 50px; text-align: center;">GAMOO M/B KEENYA<br>ISA AMMAA</h1>
+
+
+<img style="width: 33%;" src="1.jpg">
+<img style="width: 33%;" src="5.jpg">
+<img style="width: 33%;" src="6.jpg">
+
+
+<h1 style="font: size 50px; text-align: center;">VIIDIYOO MANA BARUMSAA KEENYA</h1>
+<div style="text-align:center;">
+<video src="vidd/bulala.mp4" controls/>
+
+</div>
+<!-- Chat/Call section -->
+<section style="max-width:900px;margin:30px auto;background:rgba(255,255,255,0.08);padding:18px;border-radius:8px;text-align:center;color:#fff;">
+    <h2 style="margin-top:0;">Connect with classmates</h2>
+        <div style="margin-bottom:12px;">
+        <button id="videoBtn" style="margin-right:8px;padding:10px 16px;background:#2b8cff;border:none;border-radius:6px;color:#fff;">Start Video Chat</button>
+        <button id="audioBtn" style="margin-right:8px;padding:10px 16px;background:#4caf50;border:none;border-radius:6px;color:#fff;">Start Audio Call</button>
+        <button id="openMsgBtn" style="margin-right:8px;padding:10px 16px;background:#f39c12;border:none;border-radius:6px;color:#fff;">Open Messaging</button>
+        <button id="personalChatBtn" style="padding:10px 16px;background:#8e44ad;border:none;border-radius:6px;color:#fff;">Personal Chat</button>
+    </div>
+
+    <div id="chatBox" style="display:none;text-align:left;max-height:300px;overflow:auto;background:rgba(0,0,0,0.12);padding:12px;border-radius:6px;color:#000;">
+        <div id="messages" style="height:200px;overflow:auto;padding:6px;background:#fff;border-radius:4px;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+            <input id="msgInput" placeholder="Type a message" style="flex:1;padding:8px;border-radius:4px;border:1px solid #ccc;" />
+            <button id="sendBtn" style="padding:8px 12px;border-radius:4px;background:#2b8cff;color:#fff;border:none;">Send</button>
+        </div>
+    </div>
+</section>
+
+<script>
+// Open a Jitsi Meet room in a new tab (public Jitsi)
+function openJitsi(audioOnly){
+    const room = 'FanaRoom'+Math.floor(Math.random()*10000);
+    let url = 'https://meet.jit.si/' + room;
+    if(audioOnly) url += '#config.startWithVideoMuted=true&config.startAudioOnly=true';
+    window.open(url, '_blank');
+}
+
+document.getElementById('videoBtn').addEventListener('click',()=>openJitsi(false));
+document.getElementById('audioBtn').addEventListener('click',()=>openJitsi(true));
+
+// Simple localStorage messaging (works on the same machine/browser)
+const CHAT_KEY = 'fana_local_chat_v1';
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+const chatBox = document.getElementById('chatBox');
+const openMsgBtn = document.getElementById('openMsgBtn');
+
+function loadMessages(){
+    const data = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+    messagesEl.innerHTML = '';
+    data.forEach(m=>{
+        const div = document.createElement('div');
+        div.style.padding='6px';
+        div.style.marginBottom='6px';
+        div.style.borderRadius='4px';
+        div.style.background = m.me ? '#e6f0ff' : '#f1f1f1';
+        div.textContent = m.text + ' — ' + new Date(m.t).toLocaleTimeString();
+        messagesEl.appendChild(div);
+    });
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function sendMessage(){
+    const text = inputEl.value.trim();
+    if(!text) return;
+    const data = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]');
+    data.push({text:text,t:Date.now(),me:true});
+    localStorage.setItem(CHAT_KEY, JSON.stringify(data));
+    inputEl.value = '';
+    loadMessages();
+}
+
+sendBtn.addEventListener('click', sendMessage);
+inputEl.addEventListener('keydown',e=>{ if(e.key==='Enter') sendMessage(); });
+
+openMsgBtn.addEventListener('click', ()=>{
+    chatBox.style.display = chatBox.style.display === 'none' ? 'block' : 'none';
+    loadMessages();
+});
+
+// navigate to personal (server-backed) chat page
+document.getElementById('personalChatBtn').addEventListener('click', ()=>{
+    window.location.href = 'contact.html';
+});
+
+// initialize (hide until needed)
+chatBox.style.display = 'none';
+</script>
+
+</body>
+</html>

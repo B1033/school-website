@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact - Fana Secondary School</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* basic page reset */
+        *{box-sizing:border-box;margin:0;padding:0;}
+        html,body{height:100%;width:100%;}
+        body {
+            font-family: 'Montserrat', sans-serif;
+            color:#222;
+            background:#e5e5e5;
+            display:flex;
+        }
+        .app{display:flex;flex:1;height:100%;}
+        /* sidebar */
+        .sidebar{width:260px;background:#fff;border-right:1px solid #ccc;display:flex;flex-direction:column;}
+        .sidebar-header{padding:12px;}
+        .sidebar-header input{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:4px;}
+        .contacts{flex:1;overflow-y:auto;}
+        .contacts .contact{padding:12px;cursor:pointer;border-bottom:1px solid #f1f1f1;}
+        .contacts .contact:hover{background:#f5f5f5;}
+        /* chat area */
+        .chat-area{flex:1;display:flex;flex-direction:column;}
+        .chat-header{padding:10px 16px;background:#f7f7f7;display:flex;align-items:center;border-bottom:1px solid #ddd;}
+        .chat-avatar{width:40px;height:40px;border-radius:50%;background:#ccc;margin-right:12px;}
+        .chat-info{flex:1;}
+        .chat-title{font-weight:700;}
+        .chat-status{font-size:0.85rem;color:#666;}
+        .chat-actions button{background:none;border:none;font-size:1.2rem;margin-left:8px;cursor:pointer;}
+        .chat-messages{flex:1;padding:16px;overflow-y:auto;background:#e5ddd5;}
+        .chat-messages .message{margin:8px 0;display:flex;}
+        .chat-messages .message.mine{justify-content:flex-end;}
+        .chat-messages .message .bubble{max-width:60%;padding:8px 12px;border-radius:16px;background:#fff;position:relative;word-wrap:break-word;}
+        .chat-messages .message.mine .bubble{background:#dcf8c6;}
+        .typing-indicator{padding:4px 16px;font-size:0.9rem;color:#555;}
+        .chat-footer{padding:10px 16px;display:flex;align-items:center;background:#f7f7f7;border-top:1px solid #ddd;}
+        .chat-footer input[type=text]{flex:1;padding:8px 12px;border:1px solid #ccc;border-radius:20px;}
+        .chat-footer button{background:none;border:none;font-size:1.4rem;margin-left:8px;cursor:pointer;}
+    </style>
+</head>
+<body>
+<div style="text-align:center; margin: 20px 0; background:#f7f7f7; padding:10px;">
+<a style="padding:0 15px;" href="index.html">🏠 Home</a>
+<a style="padding:0 15px;" href="about.html">ℹ️ About</a>
+<a style="padding:0 15px;" href="service.html">🛠️ Service</a>
+<a style="padding:0 15px;" href="contact.html">📞 Contact</a>
+<a style="padding:0 15px;" href="Quiz ...html">❓ Quizzes</a>
+<a style="padding:0 15px;" href="login.html">🔐 Login</a>
+<a style="padding:0 15px;" href="login10B.html">🔐 Login 10</a>
+<a style="padding:0 15px;" href="Our Memories/">📸 Memories</a>
+<a href="vidd/">🎥 Videos</a>
+</div>
+    <div class="app">
+        <!-- sidebar with contacts/search -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <input id="userSearch" placeholder="Search contacts" autocomplete="off">
+            </div>
+            <div id="usersContainer" class="contacts"></div>
+        </div>
+        <!-- chat area -->
+        <div class="chat-area">
+            <div id="chatHeader" class="chat-header">
+                <img id="chatAvatar" src="" alt="avatar" class="chat-avatar">
+                <div class="chat-info">
+                    <div id="chatTitle" class="chat-title">Fana School Chat</div>
+                    <div id="chatStatus" class="chat-status"></div>
+                </div>
+                <div class="chat-actions">
+                    <button id="exportBtn" title="Export chat">📁</button>
+                    <button id="logoutBtn" title="Logout">🚪</button>
+                </div>
+            </div>
+            <div id="chatMessages" class="chat-messages"></div>
+            <div id="typingIndicator" class="typing-indicator" style="display:none;">Typing...</div>
+            <div class="chat-footer">
+                <button id="attachBtn" title="Attach">📎</button>
+                <input id="chatInput" type="text" placeholder="Message" autocomplete="off">
+                <button id="emojiBtn" title="Emoji">😊</button>
+                <button id="chatSend">Send</button>
+                <input id="chatFile" type="file" style="display:none;">
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.socket.io/4.7.0/socket.io.min.js"></script>
+    <script>
+    // Backend- backed chat using Socket.io
+    const API_BASE = 'http://localhost:4000/api';
+    const WS_BASE = 'http://localhost:4000';
+
+    // Validate token with backend /me endpoint
+    const token = sessionStorage.getItem('fana_chat_token');
+    async function checkToken(){
+        if(!token) return window.location.href = 'login.html';
+        try{
+            const r = await fetch('http://localhost:4000/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+            if(!r.ok) return window.location.href = 'login.html';
+            const me = await r.json();
+            sessionStorage.setItem('fana_chat_user_obj', JSON.stringify(me));
+            // we could display current user somewhere if needed
+            return me;
+        }catch(err){ return window.location.href = 'login.html'; }
+    }
+    const userObj = JSON.parse(sessionStorage.getItem('fana_chat_user_obj') || 'null');
+
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const chatSend = document.getElementById('chatSend');
+    const chatFile = document.getElementById('chatFile');
+    const usersContainer = document.getElementById('usersContainer');
+    const userSearch = document.getElementById('userSearch');
+
+    let socket;
+    let activeChatId = sessionStorage.getItem('fana_chat_active_id') || null;
+    let typingTimeout, typingStatusTimeout;
+
+    // messageId -> element map for read receipts
+    const msgElements = new Map();
+
+    function appendMessage(m){
+        const el = document.createElement('div');
+        el.className = 'message';
+        const isMine = (m.sender && (m.sender._id === userObj.id || m.sender.id === userObj.id)) || (m.senderId === userObj.id);
+        if(isMine) el.classList.add('mine');
+
+        const text = m.text || '';
+        const time = new Date(m.createdAt || m.t || Date.now()).toLocaleTimeString();
+        const bubble = document.createElement('span');
+        bubble.className = 'bubble';
+        bubble.innerHTML = `${text ? text : ''}`;
+
+        // attachments
+        if(Array.isArray(m.attachments) && m.attachments.length){
+            m.attachments.forEach(a=>{
+                if(a.type && a.type.startsWith('image')){
+                    const img = document.createElement('img'); img.src = a.url; img.style.maxWidth='200px'; img.style.display='block'; img.style.marginTop='8px'; bubble.appendChild(img);
+                }else{
+                    const ael = document.createElement('a'); ael.href = a.url; ael.textContent = a.filename || a.url; ael.target='_blank'; ael.style.display='block'; ael.style.marginTop='8px'; bubble.appendChild(ael);
+                }
+            });
+        }
+
+        const meta = document.createElement('div');
+        meta.style.display='block'; meta.style.fontSize='0.8em'; meta.style.color='#b3d8ee'; meta.style.marginTop='6px'; meta.style.textAlign='right'; meta.textContent = time;
+        bubble.appendChild(meta);
+
+        el.appendChild(bubble);
+        el.setAttribute('data-msg', m._id || m.id || '');
+        chatMessages.appendChild(el);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        if(m._id) msgElements.set(m._id, el);
+
+        // if the message is from someone else, send read receipt
+        if(!isMine && (m._id || m.id)){
+            socket?.emit('read', { chatId: activeChatId, messageId: m._id || m.id, userId: userObj.id });
+        }
+    }
+
+    async function ensureChat(targetUserId){
+        if(activeChatId && !targetUserId) return activeChatId;
+        try{
+            // create classroom chat when no targetUserId provided
+            if(!targetUserId){
+                const res = await fetch(API_BASE + '/chats', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title: 'Fana Classroom', isGroup: true, members: [userObj.id] }) });
+                const chat = await res.json();
+                activeChatId = chat._id || chat.id;
+                sessionStorage.setItem('fana_chat_active_id', activeChatId);
+                return activeChatId;
+            }
+            // create or open private chat with target user
+            const res = await fetch(API_BASE + '/chats', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ title: '', isGroup: false, members: [userObj.id, targetUserId] }) });
+            const chat = await res.json();
+            activeChatId = chat._id || chat.id;
+            sessionStorage.setItem('fana_chat_active_id', activeChatId);
+            return activeChatId;
+        }catch(err){ console.error(err); }
+    }
+
+    async function loadMessages(chatId){
+        try{
+            const res = await fetch(`${API_BASE}/chats/${chatId}/messages`);
+            const msgs = await res.json();
+            chatMessages.innerHTML = '';
+            msgs.forEach(appendMessage);
+        }catch(err){ console.error('loadMessages', err); }
+    }
+
+    function connectSocket(chatId){
+        if(!socket){
+            socket = io(WS_BASE);
+            socket.on('connect', ()=>{ if(activeChatId) socket.emit('join', { chatId: activeChatId }); });
+            socket.on('message', (m)=> appendMessage(m));
+            socket.on('typing', ({ userId })=>{
+                if(userId === userObj.id) return;
+                const statusEl = document.getElementById('chatStatus');
+                statusEl.textContent = 'typing...';
+                clearTimeout(typingStatusTimeout);
+                typingStatusTimeout = setTimeout(()=>{ statusEl.textContent = ''; },3000);
+            });
+            socket.on('stopTyping', ({ userId })=>{
+                if(userId === userObj.id) return;
+                document.getElementById('chatStatus').textContent = '';
+            });
+            socket.on('read', ({ messageId, userId })=>{
+                const el = msgElements.get(messageId);
+                if(el){
+                    let marker = el.querySelector('.read-marker');
+                    if(!marker){ marker = document.createElement('div'); marker.className='read-marker'; marker.style.fontSize='0.7em'; marker.style.color='#6b6b6b'; marker.style.marginTop='4px'; el.appendChild(marker); }
+                    marker.textContent = `Read by ${userId === userObj.id ? 'you' : userId}`;
+                }
+            });
+        }
+        socket.emit('join', { chatId });
+    }
+
+    async function loadUsers(q){
+        try{
+            const res = await fetch(API_BASE + '/users' + (q ? '?q='+encodeURIComponent(q) : ''));
+            const users = await res.json();
+            usersContainer.innerHTML = '';
+            users.forEach(u=>{
+                if(u._id === userObj.id || u.id === userObj.id) return; // skip self
+                const row = document.createElement('div');
+                row.className = 'contact';
+                row.textContent = u.username || u.email;
+                row.addEventListener('click', ()=> startPrivateChat(u));
+                usersContainer.appendChild(row);
+            });
+        }catch(err){ console.error('loadUsers', err); }
+    }
+
+    async function startPrivateChat(other){
+        const chatId = await ensureChat(other._id || other.id);
+        // update header info
+        document.getElementById('chatTitle').textContent = other.username || other.email;
+        // optionally set avatar if provided
+        if(other.avatar) document.getElementById('chatAvatar').src = other.avatar;
+        document.getElementById('chatStatus').textContent = other.online ? 'online' : '';
+        await loadMessages(chatId);
+        connectSocket(chatId);
+    }
+
+    async function init(){
+        const me = await checkToken();
+        if(!me) return;
+        await loadUsers();
+        const chatId = await ensureChat();
+        if(!chatId) return;
+        // default classroom chat title
+        document.getElementById('chatTitle').textContent = 'Fana Classroom';
+        await loadMessages(chatId);
+        connectSocket(chatId);
+
+        // wire up search input for users
+        userSearch.addEventListener('input', e=>{
+            loadUsers(e.target.value.trim());
+        });
+    }
+
+    async function sendMessage(){
+        const text = chatInput.value.trim();
+        const file = chatFile.files && chatFile.files[0];
+        let attachments = [];
+        if(file){
+            try{
+                const fd = new FormData(); fd.append('file', file);
+                const up = await fetch(API_BASE + '/uploads', { method: 'POST', body: fd });
+                const info = await up.json();
+                attachments.push({ url: (info.url.startsWith('http') ? info.url : (WS_BASE + info.url)), filename: info.filename, type: info.mime });
+            }catch(err){ console.error('upload failed', err); }
+        }
+        if(!text && attachments.length===0) return;
+        const payload = { chatId: activeChatId, senderId: userObj.id, text, attachments };
+        socket.emit('message', payload);
+        chatInput.value = '';
+        chatFile.value = '';
+    }
+
+    chatFile.addEventListener('change', ()=>{
+        // placeholder for preview if needed
+    });
+
+    chatSend.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+    // typing indicator: emit events when user is typing
+    chatInput.addEventListener('input', ()=>{
+        if(!activeChatId || !socket) return;
+        socket.emit('typing',{ chatId: activeChatId, userId: userObj.id });
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(()=>{
+            socket.emit('stopTyping',{ chatId: activeChatId, userId: userObj.id });
+        },2000);
+    });
+
+    // previous message search removed (now not shown) - keep as reference if needed
+
+    // export messages
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+        const msgs = [];
+        document.querySelectorAll('#chatMessages > div').forEach(div=>{
+            const id = div.getAttribute('data-msg');
+            msgs.push({ id, text: div.innerText });
+        });
+        const blob = new Blob([JSON.stringify(msgs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'chat-export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // attachments button
+    document.getElementById('attachBtn').addEventListener('click', ()=>{
+        chatFile.click();
+    });
+
+    // emoji placeholder
+    document.getElementById('emojiBtn').addEventListener('click', ()=>{
+        alert('Emoji picker not implemented');
+    });
+
+    // logout
+    document.getElementById('logoutBtn').addEventListener('click', ()=>{
+        sessionStorage.removeItem('fana_chat_token');
+        sessionStorage.removeItem('fana_chat_user_obj');
+        window.location.href = 'login.html';
+    });
+
+    init();
+    </script>
+
+<footer style="text-align:center; padding:10px; background:#f7f7f7; border-top:1px solid #ccc; font-size:0.9rem; color:#666;">
+  © 2026 Fana Secondary School - All rights reserved. | Powered by Telegram-like Web App
+</footer>
+
+</body>
+</html>
